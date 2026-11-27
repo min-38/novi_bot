@@ -10,6 +10,7 @@ import asyncio
 import functools
 import os
 import re
+import time
 from dataclasses import dataclass
 
 import yt_dlp
@@ -225,4 +226,8 @@ async def resolve_stream_url(track: Track) -> str:
     track.uploader = info.get("uploader") or info.get("channel")
     track.view_count = info.get("view_count")
     track.thumbnail = info.get("thumbnail")
+    # YouTube TV 계열 클라이언트 URL 은 available_at(수 초 뒤) 전에 요청하면 403 이 난다.
+    wait = (info.get("available_at") or 0) - time.time()
+    if wait > 0:
+        await asyncio.sleep(wait)
     return info["url"]
